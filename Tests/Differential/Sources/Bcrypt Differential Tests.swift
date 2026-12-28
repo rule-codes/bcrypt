@@ -36,8 +36,34 @@ struct `Bcrypt Differential Tests` {
         } against: { (input: [Byte]) throws(Test::Test.Differential.Libcrypto.Error) in
             let (password, setting) = Self.parts(input)
             guard let setting else { return [] }
-            return try reference(password, setting: setting.description).utf8.map { Byte(bitPattern: $0) }
+            guard setting.version == .a, Self.isAltered(password) else {
+                return try reference(password, setting: setting.description).utf8.map { Byte(bitPattern: $0) }
+            }
+            let plain = Bcrypt.Setting(version: .b, cost: setting.cost, salt: setting.salt)
+            var text = try reference(password, setting: plain.description).utf8.map { Byte(bitPattern: $0) }
+            text[2] = Byte(bitPattern: setting.version.rawValue)
+            return text
         }
+    }
+
+    // Where crypt_blowfish's sign-extension bug would change nothing of a key although it took place, libxcrypt
+    // flips one bit of the state under $2a$ (BF_set_key, "safety"); OpenBSD's $2a$ does not, and neither do we.
+    static func isAltered(_ password: [Byte]) -> Bool {
+        let key = password.prefix(72).map(\.bitPattern) + [0]
+        var extended = false
+        var differs = false
+        for word in 0..<18 {
+            var plain: UInt32 = 0
+            var signed: UInt32 = 0
+            for place in 0..<4 {
+                let byte = key[(4 * word + place) % key.count]
+                plain = plain << 8 | UInt32(byte)
+                signed = signed << 8 | UInt32(bitPattern: Int32(Int8(bitPattern: byte)))
+                if place > 0, byte >= 0x80 { extended = true }
+            }
+            if plain != signed { differs = true }
+        }
+        return extended && !differs
     }
 
     static func parts(_ input: [Byte]) -> (password: [Byte], setting: Bcrypt.Setting?) {

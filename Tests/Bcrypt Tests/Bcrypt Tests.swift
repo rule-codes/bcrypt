@@ -58,6 +58,11 @@ struct `Bcrypt Tests` {
         try Self.check(password, text)
     }
 
+    @Test
+    func `the version a of three high bytes is OpenBSD's, as the version y`() throws {
+        try Self.check([0xff, 0xff, 0xa3], "$2a$05$/OK.fbVrR/bpIqNJ5ianF.CE5elHaaO4EbggVDjb8P19RukzXSM3e")
+    }
+
     @Test(
         arguments: [
             ([], "$2a$06$DCq7YPn5Rq63x1Lad4cll.TV4S6ytwfsfvkgY8jIucDrjc8deX1s."),
