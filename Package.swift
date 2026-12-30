@@ -27,6 +27,7 @@ let package = Package(
             name: "Bcrypt Tests",
             dependencies: [
                 .target(name: "Bcrypt"),
+                .product(name: "Binary", package: "binary"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Cardinal", package: "cardinal"),
             ]
