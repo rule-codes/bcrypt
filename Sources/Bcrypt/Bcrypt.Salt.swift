@@ -1,21 +1,23 @@
+internal import Binary
 internal import Blowfish
+public import Byte
+internal import Cardinal
 
 extension Bcrypt {
     public struct Salt: Hashable, Sendable {
         let bits: UInt128
 
-        public init(_ bytes: some Swift.Collection<UInt8>) throws(Bcrypt.Error) {
-            let count = bytes.count
-            guard count == 16 else { throw .saltLength(count) }
-            bits = bytes.reduce(0) { $0 << 8 | UInt128($1) }
+        public init(_ bytes: some Swift.Collection<Byte>) throws(Bcrypt.Error) {
+            guard let bits = UInt128(bytes: bytes, endianness: .big) else {
+                throw .saltLength(Cardinal(UInt(bytes.count)))
+            }
+            self.bits = bits
         }
     }
 }
 
 extension Bcrypt.Salt {
-    public var bytes: [UInt8] {
-        stride(from: 120, through: 0, by: -8).map { UInt8(truncatingIfNeeded: bits >> UInt128($0)) }
-    }
+    public var bytes: [Byte] { bits.bytes(endianness: .big) }
 
     var salt: Blowfish.Salt {
         Blowfish.Salt(

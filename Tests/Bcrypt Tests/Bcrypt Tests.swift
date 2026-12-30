@@ -1,8 +1,10 @@
 import Bcrypt
+import Byte
+import Cardinal
 import Testing
 
 struct `Bcrypt Tests` {
-    static func check(_ password: [UInt8], _ text: String) throws {
+    static func check(_ password: [Byte], _ text: String) throws {
         let password = try Bcrypt.Password(password)
         let hash = try Bcrypt.Hash(text)
         #expect(hash.description == text)
@@ -55,12 +57,12 @@ struct `Bcrypt Tests` {
         ] as [([UInt8], String)]
     )
     func `the vectors of Openwall's crypt_blowfish 1 point 2 hold`(password: [UInt8], text: String) throws {
-        try Self.check(password, text)
+        try Self.check([Byte](bitPatterns: password), text)
     }
 
     @Test
     func `the version a of three high bytes is OpenBSD's, as the version y`() throws {
-        try Self.check([0xff, 0xff, 0xa3], "$2a$05$/OK.fbVrR/bpIqNJ5ianF.CE5elHaaO4EbggVDjb8P19RukzXSM3e")
+        try Self.check([Byte](bitPatterns: [0xff, 0xff, 0xa3]), "$2a$05$/OK.fbVrR/bpIqNJ5ianF.CE5elHaaO4EbggVDjb8P19RukzXSM3e")
     }
 
     @Test(
@@ -81,7 +83,7 @@ struct `Bcrypt Tests` {
         ] as [([UInt8], String)]
     )
     func `the vectors of py-bcrypt hold`(password: [UInt8], text: String) throws {
-        try Self.check(password, text)
+        try Self.check([Byte](bitPatterns: password), text)
     }
 
     @Test(
@@ -109,7 +111,7 @@ struct `Bcrypt Tests` {
         ] as [([UInt8], String)]
     )
     func `the vectors of pyca bcrypt without a null byte hold`(password: [UInt8], text: String) throws {
-        try Self.check(password, text)
+        try Self.check([Byte](bitPatterns: password), text)
     }
 
     @Test(
@@ -191,12 +193,12 @@ struct `Bcrypt Tests` {
         ] as [([UInt8], String)]
     )
     func `values computed with OpenBSD's own bcrypt_hashpass hold, also past 72 and 255 bytes`(password: [UInt8], text: String) throws {
-        try Self.check(password, text)
+        try Self.check([Byte](bitPatterns: password), text)
     }
 
     @Test(arguments: 254...257, ["a", "b"])
     func `the wraparound that the 2b form corrected is absent, as in passlib's vectors`(count: Int, version: String) throws {
-        let password = (0..<count).map { UInt8(0x30 + $0 % 10) }
+        let password = (0..<count).map { Byte(bitPattern: UInt8(0x30 + $0 % 10)) }
         try Self.check(password, "$2\(version)$04$R1lJ2gkNaoPGdafE.H.16.1MKHPvmKwryeulRe225LKProWYwt9Oi")
     }
 
@@ -209,8 +211,8 @@ struct `Bcrypt Tests` {
 
     @Test
     func `a hash is made from a cost and sixteen bytes of salt`() throws {
-        let salt = try Bcrypt.Salt([UInt8](repeating: 0, count: 16))
-        #expect(salt.bytes == [UInt8](repeating: 0, count: 16))
+        let salt = try Bcrypt.Salt([Byte](repeating: Byte(bitPattern: 0), count: 16))
+        #expect(salt.bytes == [Byte](repeating: Byte(bitPattern: 0), count: 16))
         let setting = Bcrypt.Setting(cost: try Bcrypt.Cost(4), salt: salt)
         #expect(setting.description == "$2b$04$......................")
         let hash = Bcrypt.Hash(try Bcrypt.Password("U*U"), setting: setting)
@@ -230,9 +232,9 @@ struct `Bcrypt Tests` {
         #expect(try Bcrypt.Cost(4) < Bcrypt.Cost(31))
     }
 
-    @Test(arguments: [0, 15, 17])
-    func `a salt of another length is refused`(count: Int) {
-        #expect(throws: Bcrypt.Error.saltLength(count)) { try Bcrypt.Salt([UInt8](repeating: 1, count: count)) }
+    @Test(arguments: [0, 15, 17] as [Cardinal])
+    func `a salt of another length is refused`(count: Cardinal) {
+        #expect(throws: Bcrypt.Error.saltLength(count)) { try Bcrypt.Salt([Byte](repeating: Byte(bitPattern: 1), count: count)) }
     }
 
     @Test(
@@ -250,7 +252,7 @@ struct `Bcrypt Tests` {
         ] as [[UInt8]]
     )
     func `the two passwords of pyca bcrypt with a null byte are refused, as no text of C holds them`(password: [UInt8]) {
-        #expect(throws: Bcrypt.Error.nullInPassword) { try Bcrypt.Password(password) }
+        #expect(throws: Bcrypt.Error.nullInPassword) { try Bcrypt.Password([Byte](bitPatterns: password)) }
     }
 
     @Test

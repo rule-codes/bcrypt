@@ -1,3 +1,4 @@
+internal import ASCII
 internal import Binary
 
 extension Bcrypt {
@@ -15,11 +16,11 @@ extension Bcrypt {
 
 extension Bcrypt.Hash {
     public init(_ text: some StringProtocol) throws(Bcrypt.Error) {
-        let units = Array(text.utf8)
-        guard units.count == 60 else { throw .text }
-        setting = try Bcrypt.Setting(units: Array(units[..<29]))
-        digest = try Bcrypt.Digest(try Bcrypt.decode(units[29...], trailing: .zero))
-        guard description.utf8.elementsEqual(units) else { throw .text }
+        let codes = try [ASCII.Code](bcrypt: text)
+        guard codes.count == 60 else { throw .text }
+        setting = try Bcrypt.Setting(codes: codes[..<29])
+        digest = try Bcrypt.Digest(try Bcrypt.decode(codes[29...], trailing: .zero))
+        guard self.codes == codes else { throw .text }
     }
 
     public func verify(_ password: Bcrypt.Password) -> Bool {
@@ -27,6 +28,10 @@ extension Bcrypt.Hash {
     }
 }
 
+extension Bcrypt.Hash {
+    var codes: [ASCII.Code] { setting.codes + Bcrypt.encode(digest.bytes) }
+}
+
 extension Bcrypt.Hash: CustomStringConvertible {
-    public var description: String { "\(setting)\(Bcrypt.encode(digest.bytes))" }
+    public var description: String { String(ascii: codes) }
 }

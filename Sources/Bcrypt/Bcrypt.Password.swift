@@ -1,12 +1,14 @@
 internal import Blowfish
+public import Byte
 
 extension Bcrypt {
     public struct Password: Sendable {
         let key: Blowfish.Key
 
-        public init(_ bytes: some Swift.Collection<UInt8>) throws(Bcrypt.Error) {
-            guard !bytes.contains(0) else { throw .nullInPassword }
-            let terminated = Array(bytes.prefix(72)) + [0]
+        public init(_ bytes: some Swift.Collection<Byte>) throws(Bcrypt.Error) {
+            let null = Byte(bitPattern: 0)
+            guard !bytes.contains(null) else { throw .nullInPassword }
+            let terminated = Array(bytes.prefix(72)) + [null]
             do throws(Blowfish.Error) {
                 key = try Blowfish.Key(terminated.prefix(72))
             } catch {
@@ -18,6 +20,6 @@ extension Bcrypt {
 
 extension Bcrypt.Password {
     public init(_ text: some StringProtocol) throws(Bcrypt.Error) {
-        try self.init(text.utf8)
+        try self.init([Byte](bitPatterns: text.utf8))
     }
 }

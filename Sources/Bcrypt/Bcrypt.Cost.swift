@@ -1,3 +1,6 @@
+internal import ASCII
+public import Cardinal
+
 extension Bcrypt {
     public struct Cost: Hashable, Sendable {
         public let exponent: Int
@@ -10,13 +13,26 @@ extension Bcrypt {
 }
 
 extension Bcrypt.Cost {
-    public var rounds: UInt32 { 1 << UInt32(exponent) }
+    public var rounds: Cardinal { Cardinal(UInt(1) << exponent) }
 }
 
 extension Bcrypt.Cost: Comparable {
     public static func < (lhs: Self, rhs: Self) -> Bool { lhs.exponent < rhs.exponent }
 }
 
+extension Bcrypt.Cost {
+    init(tens: ASCII.Code, units: ASCII.Code) throws(Bcrypt.Error) {
+        guard let tens = ASCII.Decimal.value(tens), let units = ASCII.Decimal.value(units) else { throw .text }
+        try self.init(tens * 10 + units)
+    }
+
+    var codes: [ASCII.Code] {
+        var codes: [ASCII.Code] = exponent < 10 ? [.`0`] : []
+        ASCII.Decimal.serialize(exponent, into: &codes)
+        return codes
+    }
+}
+
 extension Bcrypt.Cost: CustomStringConvertible {
-    public var description: String { exponent < 10 ? "0\(exponent)" : "\(exponent)" }
+    public var description: String { String(ascii: codes) }
 }

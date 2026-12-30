@@ -1,5 +1,5 @@
+internal import ASCII
 internal import Binary
-internal import Byte
 
 extension Bcrypt {
     public struct Setting: Hashable, Sendable {
@@ -19,21 +19,22 @@ extension Bcrypt {
 
 extension Bcrypt.Setting {
     public init(_ text: some StringProtocol) throws(Bcrypt.Error) {
-        try self.init(units: Array(text.utf8))
+        try self.init(codes: try [ASCII.Code](bcrypt: text)[...])
     }
 
-    init(units: [UInt8]) throws(Bcrypt.Error) {
-        guard units.count == 29, units.starts(with: "$2".utf8), units[3] == 0x24, units[6] == 0x24,
-            let version = Bcrypt.Version(rawValue: units[2]),
-            (0x30...0x39).contains(units[4]), (0x30...0x39).contains(units[5])
+    init(codes: ArraySlice<ASCII.Code>) throws(Bcrypt.Error) {
+        guard codes.count == 29, codes.starts(with: [.dollarSign, .`2`]), codes[3] == .dollarSign, codes[6] == .dollarSign,
+            let version = Bcrypt.Version(rawValue: codes[2])
         else { throw .text }
-        let cost = try Bcrypt.Cost(Int(units[4] - 0x30) * 10 + Int(units[5] - 0x30))
-        self.init(version: version, cost: cost, salt: try Bcrypt.Salt(try Bcrypt.decode(units[7...], trailing: .any)))
+        let cost = try Bcrypt.Cost(tens: codes[4], units: codes[5])
+        self.init(version: version, cost: cost, salt: try Bcrypt.Salt(try Bcrypt.decode(codes[7...], trailing: .any)))
+    }
+
+    var codes: [ASCII.Code] {
+        [.dollarSign, .`2`, version.code, .dollarSign] + cost.codes + [.dollarSign] + Bcrypt.encode(salt.bytes)
     }
 }
 
 extension Bcrypt.Setting: CustomStringConvertible {
-    public var description: String {
-        "$2\(version)$\(cost)$\(Bcrypt.encode(salt.bytes))"
-    }
+    public var description: String { String(ascii: codes) }
 }

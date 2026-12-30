@@ -1,4 +1,7 @@
+internal import Binary
 internal import Blowfish
+public import Byte
+internal import Cardinal
 
 extension Bcrypt {
     public struct Digest: Hashable, Sendable {
@@ -16,7 +19,7 @@ extension Bcrypt {
 
 extension Bcrypt.Digest {
     public static func == (lhs: Self, rhs: Self) -> Bool {
-        (lhs.first ^ rhs.first) | (lhs.second ^ rhs.second) | (lhs.third ^ rhs.third) == 0
+        lhs.bytes.matches(secret: rhs.bytes)
     }
 }
 
@@ -26,7 +29,7 @@ extension Bcrypt.Digest {
         let again = Blowfish.Key(salt)
         var cipher = Blowfish.initial
         cipher.expand(password.key, salt: salt)
-        for _ in 0..<cost.rounds {
+        for _ in 0..<UInt(cost.rounds) {
             cipher.expand(password.key)
             cipher.expand(again)
         }
@@ -45,18 +48,22 @@ extension Bcrypt.Digest {
 }
 
 extension Bcrypt.Digest {
-    init(_ bytes: [UInt8]) throws(Bcrypt.Error) {
-        guard bytes.count == 23 else { throw .text }
-        let words = [0, 8, 16].map { start in
-            bytes[start..<min(start + 8, 23)].reduce(0 as UInt64) { $0 << 8 | UInt64($1) }
-        }
-        self.init(words[0], words[1], words[2] << 8)
+    init(_ bytes: [Byte]) throws(Bcrypt.Error) {
+        guard bytes.count == 23,
+            let first = UInt64(bytes: bytes[..<8], endianness: .big),
+            let second = UInt64(bytes: bytes[8..<16], endianness: .big),
+            let third = UInt64(bytes: bytes[16...] + [Byte(bitPattern: 0)], endianness: .big)
+        else { throw .text }
+        self.init(first, second, third)
     }
 
-    public var bytes: [UInt8] {
-        [first, second, third].flatMap { word in
-            stride(from: 56, through: 0, by: -8).map { UInt8(truncatingIfNeeded: word >> UInt64($0)) }
-        }
-        .dropLast()
+    public var bytes: [Byte] {
+        var bytes: [Byte] = []
+        bytes.reserveCapacity(24)
+        first.bytes(into: &bytes, endianness: .big)
+        second.bytes(into: &bytes, endianness: .big)
+        third.bytes(into: &bytes, endianness: .big)
+        bytes.removeLast()
+        return bytes
     }
 }

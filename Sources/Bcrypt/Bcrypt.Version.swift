@@ -1,17 +1,17 @@
+public import ASCII
+
 extension Bcrypt {
-    public enum Version: UInt8, Sendable {
+    public enum Version: ASCII.Code, Sendable {
         case a = 0x61
         case b = 0x62
         case y = 0x79
     }
 }
 
+extension Bcrypt.Version {
+    var code: ASCII.Code { rawValue }
+}
+
 extension Bcrypt.Version: CustomStringConvertible {
-    public var description: String {
-        switch self {
-        case .a: "a"
-        case .b: "b"
-        case .y: "y"
-        }
-    }
+    public var description: String { String(ascii: [code]) }
 }

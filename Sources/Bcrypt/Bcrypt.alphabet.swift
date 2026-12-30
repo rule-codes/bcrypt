@@ -1,3 +1,4 @@
+internal import ASCII
 internal import Binary
 internal import Byte
 
@@ -11,13 +12,18 @@ extension Bcrypt {
         return alphabet
     }()
 
-    static func encode(_ bytes: [UInt8]) -> String {
-        alphabet.encode([Byte](bitPatterns: bytes))
+    static func encode(_ bytes: [Byte]) -> [ASCII.Code] {
+        var codes: [ASCII.Code] = []
+        codes.reserveCapacity((bytes.count * 4 + 2) / 3)
+        alphabet.encode(bytes) { piece in
+            for index in piece.indices { codes.append(ASCII.Code(unchecked: piece[index])) }
+        }
+        return codes
     }
 
-    static func decode(_ units: ArraySlice<UInt8>, trailing: Binary.Base.Trailing) throws(Bcrypt.Error) -> [UInt8] {
+    static func decode(_ codes: ArraySlice<ASCII.Code>, trailing: Binary.Base.Trailing) throws(Bcrypt.Error) -> [Byte] {
         do throws(Binary.Base.Decode.Error) {
-            return [UInt8](bitPatterns: try alphabet.decode([Byte](bitPatterns: units), trailing: trailing))
+            return try alphabet.decode(codes.map(\.byte), trailing: trailing)
         } catch {
             throw .text
         }

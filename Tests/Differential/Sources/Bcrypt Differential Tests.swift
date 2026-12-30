@@ -30,7 +30,7 @@ struct `Bcrypt Differential Tests` {
             on: Test::Test.Differential.inputs(length: 118)
         ) { input in
             let (password, setting) = Self.parts(input)
-            guard let setting, let secret = try? Bcrypt.Password(password.map(\.bitPattern)) else { return [] }
+            guard let setting, let secret = try? Bcrypt.Password(password) else { return [] }
             let hash = Bcrypt.Hash(secret, setting: setting)
             return hash.description.utf8.map { Byte(bitPattern: $0) }
         } against: { (input: [Byte]) throws(Test::Test.Differential.Libcrypto.Error) in
@@ -41,7 +41,7 @@ struct `Bcrypt Differential Tests` {
             }
             let plain = Bcrypt.Setting(version: .b, cost: setting.cost, salt: setting.salt)
             var text = try reference(password, setting: plain.description).utf8.map { Byte(bitPattern: $0) }
-            text[2] = Byte(bitPattern: setting.version.rawValue)
+            text[2] = setting.version.rawValue.byte
             return text
         }
     }
@@ -69,7 +69,7 @@ struct `Bcrypt Differential Tests` {
     static func parts(_ input: [Byte]) -> (password: [Byte], setting: Bcrypt.Setting?) {
         let length = Int(input[0].bitPattern) % 101
         let versions: [Bcrypt.Version] = [.a, .b, .y]
-        let salt = try? Bcrypt.Salt(input[2..<18].map(\.bitPattern))
+        let salt = try? Bcrypt.Salt(input[2..<18])
         let cost = try? Bcrypt.Cost(4)
         let password = input[18..<(18 + length)].map { $0.bitPattern == 0 ? Byte(bitPattern: 0x80) : $0 }
         guard let salt, let cost else { return (password, nil) }
