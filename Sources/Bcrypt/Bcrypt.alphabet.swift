@@ -23,7 +23,7 @@ extension Bcrypt {
 
     static func decode(_ codes: ArraySlice<ASCII.Code>, trailing: Binary.Base.Trailing) throws(Bcrypt.Error) -> [Byte] {
         do throws(Binary.Base.Decode.Error) {
-            return try alphabet.decode(codes.map(\.byte), trailing: trailing)
+            return try alphabet.decode(codes.map({ $0.byte }), trailing: trailing)
         } catch {
             throw .text
         }
