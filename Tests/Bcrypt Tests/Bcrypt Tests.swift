@@ -227,4 +227,11 @@ struct `Bcrypt Tests` {
     func `a setting drops the unused bits of its salt, as OpenBSD does`() throws {
         #expect(try Bcrypt.Setting("$2b$05$CCCCCCCCCCCCCCCCCCCCCC").description == "$2b$05$CCCCCCCCCCCCCCCCCCCCC.")
     }
+
+    @Test
+    func `a cost and a version describe themselves as a hash writes them`() throws {
+        #expect(try Bcrypt.Cost(4).description == "04")
+        #expect(try Bcrypt.Cost(31).description == "31")
+        #expect([Bcrypt.Version.a, .b, .y].map(\.description) == ["a", "b", "y"])
+    }
 }
